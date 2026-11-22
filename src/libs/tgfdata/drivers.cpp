@@ -1582,12 +1582,12 @@ int GfDrivers::gencname(const char *surname, std::string &out) const
 {
     std::string cname;
     const utf8proc_uint8_t *usurname = (const utf8proc_uint8_t *)surname;
-    utf8proc_uint8_t buf[sizeof (utf8proc_int32_t) + 1] = {0};
-    utf8proc_int32_t endpoint;
     utf8proc_ssize_t len = strlen(surname);
 
     for (int i = 0; i < 3; i++)
     {
+        utf8proc_uint8_t buf[sizeof (utf8proc_int32_t) + 1] = {0};
+        utf8proc_int32_t endpoint;
         utf8proc_ssize_t n;
 
         if (len <= 0)
