@@ -143,6 +143,9 @@ void SDScreens::Init(int x,int y, int width, int height, osg::ref_ptr<osg::Node>
     hud->camera->setViewport(0,0, width, height);
     viewer->addSlave(hud->camera, false);
 
+    // Two eyes when the window has a stereo drawable; the HUD the same in both.
+    stereo.init(viewer.get(), hud->camera.get(), width, height);
+
 
     //viewer->setSceneData(root.get());
     viewer->realize();
@@ -212,6 +215,8 @@ void SDScreens::update(tSituation * s, SDFrameInfo* fi,osg::Vec4f(colorfog))
     tCarElt * c = this->getActiveView()->getCurrentCar();
 
     this->debugHUD->setTexture(cars->getCar(c)->getReflectionMap()->getReflectionMap());
+
+    stereo.update(this->getActiveView()->getOsgMirrorCam());
 
     if (!viewer->done())
         viewer->frame();

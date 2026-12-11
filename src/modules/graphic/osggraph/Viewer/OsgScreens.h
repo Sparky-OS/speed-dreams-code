@@ -23,6 +23,7 @@
 #include <osg/Group>
 
 #include "OsgView.h"
+#include "OsgStereo.h"
 
 struct Situation;
 typedef struct Situation tSituation;
@@ -47,6 +48,9 @@ protected:
     int  m_NbArrangeScreens;
     bool m_SpanSplit;
     int  m_CurrentScreenIndex;
+
+    // the race in two eyes when the window has a stereo drawable ("Enable 3D")
+    ::SDStereo stereo;
 
 public:
     SDScreens();

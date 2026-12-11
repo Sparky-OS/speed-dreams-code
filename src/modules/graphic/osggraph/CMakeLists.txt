@@ -33,6 +33,7 @@ SET(OSGGRAPH_HEADERS Utils/OsgVectorArrayAdapter.h
                      Viewer/OsgHUD.h
                      Viewer/OsgDebugHUD.h
                      Viewer/OsgGraphicsWindow.h
+                     Viewer/OsgStereo.h
 
                      Car/OsgCar.h
                      Car/OsgCarLight.h
@@ -75,6 +76,8 @@ SET(OSGGRAPH_SOURCES Utils/OsgLightTransform.cpp
                      Viewer/OsgHUD.cpp
                      Viewer/OsgDebugHUD.cpp
                      Viewer/OsgGraphicsWindow.cpp
+                     Viewer/OsgStereo.cpp
+                     Viewer/OsgStereoLimits.cpp
 
                      Car/OsgCar.cpp
                      Car/OsgCarLight.cpp
@@ -129,5 +132,10 @@ ADD_SDL2_LIBRARY(osggraph)
 ADD_OPENGL_LIBRARY(osggraph)
 
 ADD_SDLIB_LIBRARY(osggraph tgf tgfclient tgfdata robottools)
+
+# The person's depth limits for the race in two eyes (Sparky Stereo OS).
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(STEREO_DECLARE REQUIRED IMPORTED_TARGET stereo-declare)
+target_link_libraries(osggraph PkgConfig::STEREO_DECLARE)
 
 SD_INSTALL_FILES(LIB modules/graphic TARGETS osggraph)
