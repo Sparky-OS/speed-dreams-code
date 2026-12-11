@@ -29,7 +29,8 @@ SET(_SOURCES control.cpp glfeatures.cpp guibutton.cpp guifont.cpp
             forcefeedback.cpp forcefeedback.h
             guimenusfx.cpp guimenusfx.h
             webserver.cpp webserver.h
-            tgfclient_api.h translation.h)
+            tgfclient_api.h translation.h
+            stereotext.cpp stereotext.h)
 
 SET(_OTHER_SOURCES guimenutest.xml)
 

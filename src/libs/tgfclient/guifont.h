@@ -28,6 +28,8 @@ protected:
 
 public:
   GfuiFontClass(const char *font, int size);
+  // A face already opened by the caller (the font then owns it).
+  explicit GfuiFontClass(TTF_Font *face);
   ~GfuiFontClass();
   int drawString(int x, int y, const char* text, const float *color = nullptr)
     const;

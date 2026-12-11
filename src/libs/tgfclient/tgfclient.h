@@ -72,6 +72,30 @@ TGFCLIENT_API SDL_Window* GfScrGetMainWindow();//{return GfuiWindow;};
 TGFCLIENT_API bool GfScrInit(int nWinWidth = -1, int nWinHeight = -1, int nFullScreen = -1);
 TGFCLIENT_API void GfScrShutdown(void);
 TGFCLIENT_API void GfScrGetSize(int *scrW, int *scrH, int *viewW, int *viewH);
+
+/* The sentences of the 3D options and of the depth limits (stereotext.h has them in ten languages). */
+enum {
+	GF_STEREO_T_ENABLE_3D,
+	GF_STEREO_T_YES,
+	GF_STEREO_T_NO,
+	GF_STEREO_T_DISPLAY_SETTINGS,
+	GF_STEREO_T_DISPLAY_SETTINGS_FAILED,
+	GF_STEREO_T_LIMITS_NOT_OFFERED,
+	GF_STEREO_T_LIMITS_NOT_DELIVERED,
+	GF_STEREO_T_LIMITS_UNREADABLE,
+	GF_STEREO_T_COUNT
+};
+
+/* The 3D options: their sentences in the person's language (UTF-8, ids GF_STEREO_T_* above),
+   the face that draws them where the game's fonts cannot (applied to a label, button or combo box),
+   and the desktop's Display Settings, true when they were started. */
+TGFCLIENT_API int GfStereoLanguage(void);
+TGFCLIENT_API const char *GfStereoText(int id);
+TGFCLIENT_API void GfuiStereoUseFont(void *scr, int id);
+TGFCLIENT_API bool GfStereoOpenDisplaySettings(void);
+/* The Noto Sans CJK file and face index for the person's language when it is Chinese, Japanese or
+   Korean (the game's fonts cannot draw it), else NULL. */
+TGFCLIENT_API const char *GfStereoCJKFontFile(int *index);
 TGFCLIENT_API bool GfScrToggleFullScreen();
 TGFCLIENT_API unsigned char* GfScrCaptureAsImage(int* viewW, int *viewH);
 TGFCLIENT_API int GfScrCaptureAsPNG(const char *filename);

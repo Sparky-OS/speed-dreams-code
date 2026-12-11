@@ -148,6 +148,15 @@ GfuiFontClass::GfuiFontClass(const char *FileName, int size) :
 	TTF_SetFontKerning(font, 1);
 }
 
+GfuiFontClass::GfuiFontClass(TTF_Font *face) :
+	font(face)
+{
+	if (!font)
+		throw std::runtime_error("GfuiFontClass: no face");
+
+	TTF_SetFontKerning(font, 1);
+}
+
 GfuiFontClass::~GfuiFontClass()
 {
 	TTF_CloseFont(font);
