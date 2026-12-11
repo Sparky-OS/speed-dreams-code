@@ -119,14 +119,19 @@ struct savedchoice
     bool isnum;
 };
 
-static void readchoices(void *h, std::vector<savedchoice> &choices)
+static void readchoices(void *h, const struct version &v, std::vector<savedchoice> &choices)
 {
+    // stereo-vision became a choice of Options, Display ("Enable 3D") with screen.xml 1.24; in an older file it is
+    // the value the game shipped, which nobody chose, so the new file's own value stands.
+    const bool stereoChosen = v.major > 1 || (v.major == 1 && v.minor >= 24);
+
     for (const char *key : screenNumKeys)
         if (GfParmExistsParam(h, screenSection, key))
             choices.push_back({key, "", GfParmGetNum(h, screenSection, key, nullptr, 0), true});
 
     for (const char *key : screenStrKeys)
-        if (GfParmExistsParam(h, screenSection, key))
+        if (GfParmExistsParam(h, screenSection, key)
+            && (stereoChosen || std::string(key) != "stereo-vision"))
             choices.push_back({key, GfParmGetStr(h, screenSection, key, ""), 0, false});
 }
 
@@ -198,7 +203,7 @@ static int process(const std::string &file)
         {
             // Read the person's choices, then close the old file: an open handle would be returned again
             // in place of the updated file.
-            readchoices(dst, choices);
+            readchoices(dst, dstv, choices);
             GfParmReleaseHandle(dst);
             dst = nullptr;
         }
