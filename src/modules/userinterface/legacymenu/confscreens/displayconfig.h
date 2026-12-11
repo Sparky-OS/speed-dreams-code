@@ -72,6 +72,8 @@ protected:
 	static void onChangeArcRatio(void *pDisplayMenu);
 	static void onChangeMenuDisplay(tComboBoxInfo *pInfo);
 	static void onChangeMaxRefreshRate(tComboBoxInfo *pInfo);
+	static void onChangeStereo(tComboBoxInfo *pInfo);
+	static void onDisplaySettings(void *pDisplayMenu);
 
 	static void onAccept(void *pDisplayMenu);
 	static void onCancel(void *pDisplayMenu);
@@ -109,6 +111,12 @@ private:
 	//! Currently selected max. refresh rate (Hz).
 	int	_nMaxRefreshRate;
 	int _nOriginalMaxRefreshRate;
+
+	//! "Enable 3D": the game asks for a stereo drawable (yes unless the person chose no).
+	bool _bStereo;
+	bool _bOriginalStereo;
+	int _nStereoComboId;
+	int _nStereoMessageId;
 };
 
 extern void* DisplayMenuInit(void* pPreviousMenu);

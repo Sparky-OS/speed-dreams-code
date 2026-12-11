@@ -145,6 +145,23 @@ void DisplayMenu::onChangeMenuDisplay(tComboBoxInfo *pInfo)
 	pMenu->setMenuDisplay(pInfo->nPos);
 }
 
+// "Enable 3D": Yes (index 0) or No (index 1).
+void DisplayMenu::onChangeStereo(tComboBoxInfo *pInfo)
+{
+	DisplayMenu* pMenu = static_cast<DisplayMenu*>(pInfo->userData);
+
+	pMenu->_bStereo = pInfo->nPos == 0;
+}
+
+// "3D display settings...": the desktop's Display Settings; said on the page when they cannot be opened.
+void DisplayMenu::onDisplaySettings(void *pDisplayMenu)
+{
+	DisplayMenu* pMenu = static_cast<DisplayMenu*>(pDisplayMenu);
+
+	GfuiLabelSetText(pMenu->getMenuHandle(), pMenu->_nStereoMessageId,
+					 GfStereoOpenDisplaySettings() ? "" : GfStereoText(GF_STEREO_T_DISPLAY_SETTINGS_FAILED));
+}
+
 void DisplayMenu::onChangeMaxRefreshRate(tComboBoxInfo *pInfo)
 {
  	// Get the DisplayMenu instance from call-back user data.
@@ -192,7 +209,8 @@ bool DisplayMenu::restartNeeded()
 						|| (_nScreenWidth !=_nOriginalScreenWidth)
 						|| (_nScreenHeight != _nOriginalScreenHeight)
 						|| (_nOriginalMenuDisplay != _nMenuDisplay))
-						|| (_nOriginalMaxRefreshRate != _nMaxRefreshRate);
+						|| (_nOriginalMaxRefreshRate != _nMaxRefreshRate)
+						|| (_bOriginalStereo != _bStereo);
 
 	if(GfScrUsingResizableWindow() && (_eDisplayMode == eResizable))
 		needRestart = false;
@@ -262,6 +280,9 @@ void DisplayMenu::updateControls()
 			break;
 		}
 	GfuiComboboxSetSelectedIndex(getMenuHandle(), nControlId, nMaxRefRateIndex);
+
+	GfuiComboboxSetSelectedIndex(getMenuHandle(), _nStereoComboId, _bStereo ? 0 : 1);
+	GfuiLabelSetText(getMenuHandle(), _nStereoMessageId, "");
 }
 
 void DisplayMenu::loadSettings()
@@ -276,14 +297,28 @@ void DisplayMenu::loadSettings()
 		GfParmExistsSection(hScrConfParams, GFSCR_SECT_INTESTPROPS)
 		? GFSCR_SECT_INTESTPROPS : GFSCR_SECT_VALIDPROPS;
 
+	// With no size saved, the game runs at the screen's current mode, full screen: show that.
+	const bool bSizeSaved = GfParmExistsParam(hScrConfParams, pszScrPropSec, GFSCR_ATT_WIN_X)
+		|| GfParmExistsParam(hScrConfParams, pszScrPropSec, GFSCR_ATT_WIN_Y);
+	int nCurrentWidth = 800, nCurrentHeight = 600;
+	if (!bSizeSaved)
+	{
+		int nScrW, nScrH;
+		GfScrGetSize(&nScrW, &nScrH, &nCurrentWidth, &nCurrentHeight);
+	}
+
 	// Display mode : Full-screen or Windowed.
 	const char *pszFullScreen =
-		GfParmGetStr(hScrConfParams, pszScrPropSec, GFSCR_ATT_FSCR, GFSCR_VAL_NO);
+		GfParmGetStr(hScrConfParams, pszScrPropSec, GFSCR_ATT_FSCR, bSizeSaved ? GFSCR_VAL_NO : GFSCR_VAL_YES);
 	_eOriginalDisplayMode = _eDisplayMode = strcmp(pszFullScreen, GFSCR_VAL_YES) ? eWindowed : eFullScreen;
 
 	// Screen / window size.
-	_nOriginalScreenWidth =_nScreenWidth = (int)GfParmGetNum(hScrConfParams, pszScrPropSec, GFSCR_ATT_WIN_X, NULL, 800);
-	_nOriginalScreenHeight = _nScreenHeight = (int)GfParmGetNum(hScrConfParams, pszScrPropSec, GFSCR_ATT_WIN_Y, NULL, 600);
+	_nOriginalScreenWidth =_nScreenWidth = (int)GfParmGetNum(hScrConfParams, pszScrPropSec, GFSCR_ATT_WIN_X, NULL, nCurrentWidth);
+	_nOriginalScreenHeight = _nScreenHeight = (int)GfParmGetNum(hScrConfParams, pszScrPropSec, GFSCR_ATT_WIN_Y, NULL, nCurrentHeight);
+
+	// "Enable 3D" (yes unless the person chose no).
+	_bOriginalStereo = _bStereo =
+		!strcmp(GfParmGetStr(hScrConfParams, pszScrPropSec, GFSCR_ATT_STEREOVISION, GFSCR_VAL_YES), GFSCR_VAL_YES);
 
 
 	_nOriginalMenuDisplay = _nMenuDisplay = (int)GfParmGetNum(hScrConfParams, pszScrPropSec, GFSCR_ATT_STARTUPDISPLAY, NULL, 0);
@@ -321,6 +356,9 @@ void DisplayMenu::storeSettings() const
 	const char* pszDisplMode =
 		(_eDisplayMode == eFullScreen) ? GFSCR_VAL_YES : GFSCR_VAL_NO;
 	GfParmSetStr(hScrConfParams, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_FSCR, pszDisplMode);
+
+	GfParmSetStr(hScrConfParams, GFSCR_SECT_INTESTPROPS, GFSCR_ATT_STEREOVISION,
+				 _bStereo ? GFSCR_VAL_YES : GFSCR_VAL_NO);
 
 	// Write and release screen config params file.
 	GfParmWriteFile(NULL, hScrConfParams, "Screen");
@@ -420,6 +458,9 @@ void DisplayMenu::storeWindowSettings() const
 	void* hScrConfParams = GfParmReadFileLocal(GFSCR_CONF_FILE, GFPARM_RMODE_STD | GFPARM_RMODE_CREAT);
 
 	GfParmSetNum(hScrConfParams, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_MAXREFRESH, NULL, _nMaxRefreshRate);
+	if (_eDisplayMode == eResizable)
+		GfParmSetStr(hScrConfParams, GFSCR_SECT_VALIDPROPS, GFSCR_ATT_STEREOVISION,
+					 _bStereo ? GFSCR_VAL_YES : GFSCR_VAL_NO);
 
 	if(_eDisplayMode == eResizable)
 		GfParmSetStr(hScrConfParams, GFSCR_SECT_WINDOWPROPS, GFSCR_ATT_RESIZABLE, GFSCR_VAL_YES);
@@ -587,6 +628,8 @@ DisplayMenu::DisplayMenu()
 	_nOriginalMenuDisplay = 0;
 	_eOriginalDisplayMode = eWindowed;
 	_nMaxRefreshRate = 50;
+	_bStereo = _bOriginalStereo = true;
+	_nStereoComboId = _nStereoMessageId = -1;
 }
 
 bool DisplayMenu::initialize(void *pPreviousMenu)
@@ -653,6 +696,20 @@ bool DisplayMenu::initialize(void *pPreviousMenu)
 
 	for (int index = 0; index < NbSpansplitValues; index++)
 		GfuiComboboxAddText(getMenuHandle(), nSpanSplitsComboId, SpansplitValues[index]);
+
+	// The 3D options: "Enable 3D" and "3D display settings..." (the edition's wording, in the person's language).
+	const int nStereoLabelId = createLabelControl("Stereo3DLabel");
+	GfuiLabelSetText(getMenuHandle(), nStereoLabelId, GfStereoText(GF_STEREO_T_ENABLE_3D));
+	GfuiStereoUseFont(getMenuHandle(), nStereoLabelId);
+	_nStereoComboId = createComboboxControl("Stereo3DCombo", this, onChangeStereo);
+	GfuiComboboxAddText(getMenuHandle(), _nStereoComboId, GfStereoText(GF_STEREO_T_YES));
+	GfuiComboboxAddText(getMenuHandle(), _nStereoComboId, GfStereoText(GF_STEREO_T_NO));
+	GfuiStereoUseFont(getMenuHandle(), _nStereoComboId);
+	const int nStereoButtonId = createTextButtonControl("Stereo3DSettingsButton", this, onDisplaySettings, NULL, NULL, NULL);
+	GfuiButtonSetText(getMenuHandle(), nStereoButtonId, GfStereoText(GF_STEREO_T_DISPLAY_SETTINGS));
+	GfuiStereoUseFont(getMenuHandle(), nStereoButtonId);
+	_nStereoMessageId = createLabelControl("Stereo3DMessage");
+	GfuiStereoUseFont(getMenuHandle(), _nStereoMessageId);
 
 	_nBezelCompID = createEditControl("bezelcompedit", this, NULL, onChangeBezelComp);
 	_nScreenDistId = createEditControl("screendistedit", this, NULL, onChangeScreenDist);
