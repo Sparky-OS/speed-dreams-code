@@ -115,10 +115,11 @@ gfStereoSessionLanguage(void)
 	return GF_STEREO_LANGUAGE_EN;
 }
 
-/* The person's language for these sentences. The game has a language of its own (Options, Language, kept in
-   config/language.xml with the game's codes): French and Spanish are among the edition's ten, so they are
-   taken; English chosen in the game is English. Any other choice of the game, or none, takes the session's
-   language, as the edition's other programs do. */
+/* The person's language for these sentences. The game has a language of its own (its first start and Options,
+   Language, kept in config/language.xml with the game's codes): French and Spanish are among the edition's ten,
+   so they are taken. The game's English is also what it shows for every language it lacks (its first start
+   saves it for everyone who accepts the screen), so English, any other choice of the game, or none, takes the
+   session's language, as the edition's other programs do. */
 static inline int
 gfStereoFindLanguage(const char *gameLanguage)
 {
@@ -128,9 +129,6 @@ gfStereoFindLanguage(const char *gameLanguage)
 		}
 		if (!strcmp(gameLanguage, "spa")) {
 			return GF_STEREO_LANGUAGE_ES;
-		}
-		if (!strcmp(gameLanguage, "eng")) {
-			return GF_STEREO_LANGUAGE_EN;
 		}
 	}
 	return gfStereoSessionLanguage();
