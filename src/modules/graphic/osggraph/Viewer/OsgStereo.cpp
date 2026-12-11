@@ -348,8 +348,12 @@ void SDStereo::update(osg::Camera *mirror)
         }
         else if (r == -ENOTSUP)
         {
-            _limitsState = SD_LIMITS_NOT_OFFERED;
-            tell(GF_STEREO_T_LIMITS_NOT_OFFERED);
+            // On Wayland the first answers can be "not offered" until the compositor's globals are known.
+            if (_limitsState == SD_LIMITS_WAITING && now - _since > 2.0)
+            {
+                _limitsState = SD_LIMITS_NOT_OFFERED;
+                tell(GF_STEREO_T_LIMITS_NOT_OFFERED);
+            }
         }
         else
         {

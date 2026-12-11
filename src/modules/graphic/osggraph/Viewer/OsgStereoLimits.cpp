@@ -17,7 +17,7 @@
 
 /* The person's depth limits for the game's window, through libstereo-declare. Kept apart from the
    renderer: Xlib, which the library's header includes, defines macros (Status, None, Bool) that clash
-   with other headers. */
+   with other headers. The game's window is SDL's: a Wayland surface or an X11 window. */
 
 #include <cerrno>
 
@@ -39,12 +39,30 @@ int sdStereoReadLimits(int width, double *sunk, double *popped)
 
     SDL_SysWMinfo info;
     SDL_VERSION(&info.version);
-    if (!SDL_GetWindowWMInfo(window, &info) || info.subsystem != SDL_SYSWM_X11)
+    if (!SDL_GetWindowWMInfo(window, &info))
         return -EBADF;
 
+    // SDL takes Wayland where the session has it (a two-view EGL window there), else X11 (a GLX stereo visual).
     struct stereo_depth_limits limits;
-    int r = stereo_depth_x11_get_buffer_limits(info.info.x11.display, info.info.x11.window,
+    int r;
+    if (info.subsystem == SDL_SYSWM_WAYLAND)
+    {
+        // The library's objects go on the program's default queue, which SDL dispatches; until the
+        // compositor's globals have been dispatched the answer can be "not offered".
+        static struct wl_display *initialized = NULL;
+        if (initialized != info.info.wl.display)
+        {
+            if (stereo_declare_wayland_init(info.info.wl.display, NULL) != 0)
+                return -EBADF;
+            initialized = info.info.wl.display;
+        }
+        r = stereo_depth_wayland_get_buffer_limits(info.info.wl.surface, width, width, &limits);
+    }
+    else if (info.subsystem == SDL_SYSWM_X11)
+        r = stereo_depth_x11_get_buffer_limits(info.info.x11.display, info.info.x11.window,
                                                width, width, &limits);
+    else
+        return -EBADF;
     if (r == 0)
     {
         *sunk = limits.sunk;
