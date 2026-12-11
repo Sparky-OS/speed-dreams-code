@@ -34,6 +34,8 @@ public:
   int drawString(int x, int y, const char* text, const float *color = nullptr)
     const;
   int getHeight() const;
+  // The face's own line height in pixels (getHeight() is in the menus' units).
+  int getLineHeight() const;
   int getWidth(const char* text) const;
 };
 

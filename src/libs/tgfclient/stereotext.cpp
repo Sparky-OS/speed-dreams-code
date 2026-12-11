@@ -57,8 +57,8 @@ const char *GfStereoText(int id)
 	return gfStereoTexts[GfStereoLanguage()][id];
 }
 
-/* Noto Sans CJK Bold (fonts-noto-cjk), the face of the language's region, at the height of the font it
-   stands in for; one per height. */
+/* Noto Sans CJK Bold (fonts-noto-cjk), the face of the language's region, at the line height in pixels of the
+   font it stands in for; one per height. */
 static GfuiFontClass *gfStereoCJKFont(int height)
 {
 	static std::map<int, GfuiFontClass *> fonts;
@@ -150,7 +150,7 @@ void GfuiStereoUseFont(void *scr, int id)
 	}
 	if (!label->font)
 		return;
-	GfuiFontClass *cjk = gfStereoCJKFont(label->font->getHeight());
+	GfuiFontClass *cjk = gfStereoCJKFont(label->font->getLineHeight());
 	if (cjk)
 		label->font = cjk;
 }

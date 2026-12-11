@@ -172,6 +172,11 @@ int GfuiFontClass::getHeight() const
 	return h / scale_factor;
 }
 
+int GfuiFontClass::getLineHeight() const
+{
+	return TTF_FontHeight(font);
+}
+
 int GfuiFontClass::getWidth(const char* text) const
 {
 	int w, h;
