@@ -26,6 +26,7 @@
 #include "tgf.h"
 #include <fstream>
 #include <string>
+#include <vector>
 
 struct version
 {
@@ -102,8 +103,64 @@ end:
     return ret;
 }
 
+// A newer shipped config/screen.xml replaces the account's whole file (see needs_update); the display
+// choices the person saved in it (Options, Display) are written into the new file, so an update keeps them.
+static const char *const screenFile = "config/screen.xml";
+static const char *const screenSection = "Validated Screen Properties";
+static const char *const screenNumKeys[] = {
+    "window width", "window height", "bpp", "startup display", "maximum refresh frequency"};
+static const char *const screenStrKeys[] = {
+    "full-screen", "stereo-vision", "video mode detect", "video mode init"};
+
+struct savedchoice
+{
+    std::string key, str;
+    tdble num;
+    bool isnum;
+};
+
+static void readchoices(void *h, std::vector<savedchoice> &choices)
+{
+    for (const char *key : screenNumKeys)
+        if (GfParmExistsParam(h, screenSection, key))
+            choices.push_back({key, "", GfParmGetNum(h, screenSection, key, nullptr, 0), true});
+
+    for (const char *key : screenStrKeys)
+        if (GfParmExistsParam(h, screenSection, key))
+            choices.push_back({key, GfParmGetStr(h, screenSection, key, ""), 0, false});
+}
+
+static int writechoices(const std::vector<savedchoice> &choices)
+{
+    void *h = GfParmReadFileLocal(screenFile, GFPARM_RMODE_STD);
+
+    if (!h)
+    {
+        GfLogError("Failed to read the updated %s to keep the saved display choices\n", screenFile);
+        return -1;
+    }
+
+    for (const savedchoice &c : choices)
+        if (c.isnum)
+            GfParmSetNum(h, screenSection, c.key.c_str(), nullptr, c.num);
+        else
+            GfParmSetStr(h, screenSection, c.key.c_str(), c.str.c_str());
+
+    int ret = GfParmWriteFile(nullptr, h, "Screen");
+    GfParmReleaseHandle(h);
+
+    if (ret)
+        GfLogError("Failed to write the saved display choices into %s\n", screenFile);
+    else if (!choices.empty())
+        GfLogInfo("Kept %zu saved display choices in the updated %s\n", choices.size(), screenFile);
+
+    return ret ? -1 : 0;
+}
+
 static int process(const std::string &file)
 {
+    std::vector<savedchoice> choices;
+
     int ret = -1;
     const char *path = file.c_str();
     void *src = GfParmReadFile(path, GFPARM_RMODE_STD),
@@ -137,11 +194,23 @@ static int process(const std::string &file)
     }
     else if (needs_update(srcv, dstv) )
     {
+        if (file == screenFile)
+        {
+            // Read the person's choices, then close the old file: an open handle would be returned again
+            // in place of the updated file.
+            readchoices(dst, choices);
+            GfParmReleaseHandle(dst);
+            dst = nullptr;
+        }
+
         if (update(path))
         {
             GfLogError("Failed to update file: %s\n", path);
             goto end;
         }
+
+        if (file == screenFile && writechoices(choices))
+            goto end;
 
         GfLogInfo("Updated %s from %d.%d to %d.%d\n", path,
             dstv.major, dstv.minor, srcv.major, srcv.minor);
